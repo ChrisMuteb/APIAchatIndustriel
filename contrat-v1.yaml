@@ -1,0 +1,407 @@
+openapi: 3.0.3
+info:
+  title: API Achats industriels
+  version: 1.0.0
+  description: |
+    Contrat v1 de l'API fil rouge « Achats industriels » (formation Production d'API, Jour 1).
+
+    Périmètre : fournisseurs et articles.
+
+    Règles générales :
+    - Corps de requête et de réponse en JSON (`application/json`).
+    - Toute erreur est renvoyée au format RFC 9457 (`application/problem+json`).
+    - `400` : requête mal formée (JSON illisible, paramètre de chemin ou de requête invalide).
+    - `415` : `Content-Type` absent ou différent de `application/json` sur POST, PUT, PATCH.
+    - `422` : JSON lisible mais non conforme au schéma (champ manquant, type ou format incorrect).
+    - `409` : conflit avec l'état des données (doublon, fournisseur référencé inexistant, suppression impossible).
+    - `405` : méthode non supportée sur une route existante, avec l'en-tête `Allow`.
+
+    Le serveur doit aussi exposer ce contrat sur `GET /openapi.json` et une
+    documentation interactive (Swagger UI ou équivalent) sur `GET /docs`.
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: Fournisseurs
+  - name: Articles
+paths:
+  /v1/suppliers:
+    get:
+      tags: [Fournisseurs]
+      summary: Lister les fournisseurs
+      operationId: listSuppliers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: country
+          in: query
+          description: Filtre sur le code pays (ISO 3166-1 alpha-2)
+          schema: { $ref: '#/components/schemas/CountryCode' }
+      responses:
+        '200':
+          description: Page de fournisseurs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SupplierPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Fournisseurs]
+      summary: Créer un fournisseur
+      operationId: createSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierInput' }
+            example: { name: Forges de Bretagne, siret: '12345678900017', country: FR, city: Rennes, email: contact@forges.example }
+      responses:
+        '201':
+          description: Fournisseur créé
+          headers:
+            Location:
+              description: URI du fournisseur créé (ex. /v1/suppliers/11)
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /v1/suppliers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Fournisseurs]
+      summary: Lire un fournisseur
+      operationId: getSupplier
+      responses:
+        '200':
+          description: Le fournisseur
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Fournisseurs]
+      summary: Remplacer un fournisseur
+      description: Remplacement complet. Les champs facultatifs absents sont remis à null.
+      operationId: replaceSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierInput' }
+      responses:
+        '200':
+          description: Fournisseur remplacé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    patch:
+      tags: [Fournisseurs]
+      summary: Modifier partiellement un fournisseur
+      description: Seuls les champs présents dans le corps sont modifiés.
+      operationId: updateSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SupplierPatch' }
+      responses:
+        '200':
+          description: Fournisseur modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Supplier' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Fournisseurs]
+      summary: Supprimer un fournisseur
+      description: Impossible (409) tant que des articles y sont rattachés.
+      operationId: deleteSupplier
+      responses:
+        '204': { description: Fournisseur supprimé }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /v1/suppliers/{id}/articles:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Fournisseurs, Articles]
+      summary: Lister les articles d'un fournisseur
+      operationId: listSupplierArticles
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Page d'articles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArticlePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/articles:
+    get:
+      tags: [Articles]
+      summary: Lister les articles
+      operationId: listArticles
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+        - name: supplier_id
+          in: query
+          schema: { type: integer, format: int64, minimum: 1, maximum: 9223372036854775807 }
+        - name: unit
+          in: query
+          schema: { $ref: '#/components/schemas/Unit' }
+      responses:
+        '200':
+          description: Page d'articles
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArticlePage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Articles]
+      summary: Créer un article
+      operationId: createArticle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArticleInput' }
+            example: { reference: ART-20001, label: Vis CHC M5x16, unit_price: 0.12, unit: piece, supplier_id: 2 }
+      responses:
+        '201':
+          description: Article créé
+          headers:
+            Location:
+              description: URI de l'article créé
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /v1/articles/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Articles]
+      summary: Lire un article
+      operationId: getArticle
+      responses:
+        '200':
+          description: L'article
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Articles]
+      summary: Modifier partiellement un article
+      operationId: updateArticle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArticlePatch' }
+      responses:
+        '200':
+          description: Article modifié
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Articles]
+      summary: Supprimer un article
+      operationId: deleteArticle
+      responses:
+        '204': { description: Article supprimé }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, format: int64, minimum: 1, maximum: 9223372036854775807 }
+    Page:
+      name: page
+      in: query
+      description: Numéro de page (commence à 1)
+      schema: { type: integer, minimum: 1, maximum: 100000, default: 1 }
+    Size:
+      name: size
+      in: query
+      description: Nombre d'éléments par page (100 au maximum)
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  schemas:
+    CountryCode:
+      type: string
+      pattern: '^[A-Z]{2}$'
+      minLength: 2
+      maxLength: 2
+      example: FR
+    Unit:
+      type: string
+      enum: [piece, kg, m, l]
+    Siret:
+      type: string
+      pattern: '^[0-9]{14}$'
+      minLength: 14
+      maxLength: 14
+      example: '41287345600013'
+    Email:
+      type: string
+      pattern: '^[^@ ]+@[^@ ]+\.[^@ ]+$'
+      maxLength: 254
+      example: contact@forges.example
+    SupplierInput:
+      type: object
+      required: [name, siret, country]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        siret: { $ref: '#/components/schemas/Siret' }
+        country: { $ref: '#/components/schemas/CountryCode' }
+        city: { type: string, maxLength: 100, nullable: true }
+        email: { allOf: [{ $ref: '#/components/schemas/Email' }], nullable: true }
+    SupplierPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        siret: { $ref: '#/components/schemas/Siret' }
+        country: { $ref: '#/components/schemas/CountryCode' }
+        city: { type: string, maxLength: 100, nullable: true }
+        email: { allOf: [{ $ref: '#/components/schemas/Email' }], nullable: true }
+    Supplier:
+      type: object
+      required: [id, name, siret, country, city, email, created_at]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        siret: { type: string }
+        country: { type: string }
+        city: { type: string, nullable: true }
+        email: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+    ArticleInput:
+      type: object
+      required: [reference, label, unit_price, unit, supplier_id]
+      properties:
+        reference: { type: string, pattern: '^ART-[0-9]{5}$', example: ART-20001 }
+        label: { type: string, minLength: 1, maxLength: 200 }
+        unit_price: { type: number, exclusiveMinimum: true, minimum: 0, maximum: 1000000 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        supplier_id: { type: integer, format: int64, minimum: 1, maximum: 9223372036854775807 }
+    ArticlePatch:
+      type: object
+      properties:
+        reference: { type: string, pattern: '^ART-[0-9]{5}$' }
+        label: { type: string, minLength: 1, maxLength: 200 }
+        unit_price: { type: number, exclusiveMinimum: true, minimum: 0, maximum: 1000000 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        supplier_id: { type: integer, format: int64, minimum: 1, maximum: 9223372036854775807 }
+    Article:
+      type: object
+      required: [id, reference, label, unit_price, unit, supplier_id]
+      properties:
+        id: { type: integer, format: int64 }
+        reference: { type: string }
+        label: { type: string }
+        unit_price: { type: number }
+        unit: { $ref: '#/components/schemas/Unit' }
+        supplier_id: { type: integer, format: int64 }
+    PageInfo:
+      type: object
+      required: [page, size, total]
+      properties:
+        page: { type: integer, minimum: 1 }
+        size: { type: integer, minimum: 1, maximum: 100 }
+        total: { type: integer, minimum: 0, description: Nombre total d'éléments (toutes pages) }
+    SupplierPage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Supplier' } }
+    ArticlePage:
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required: [items]
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Article' } }
+    Problem:
+      type: object
+      description: Détail d'erreur au format RFC 9457
+      required: [title, status]
+      properties:
+        type: { type: string, default: about:blank }
+        title: { type: string, minLength: 1 }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: { type: string, example: siret }
+                  message: { type: string, example: doit contenir 14 chiffres }
+  responses:
+    BadRequest:
+      description: Requête mal formée
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflit avec l'état des données
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    UnsupportedMediaType:
+      description: Content-Type non supporté
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ValidationError:
+      description: Données non conformes
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ValidationProblem' }
