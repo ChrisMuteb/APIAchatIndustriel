@@ -1,9 +1,11 @@
 package com.lasuperbe.APIAchatIndustriel.model.entity;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "suppliers")
+@JsonPropertyOrder({"id", "name", "siret", "country", "city", "email", "created_at"})
 public class Supplier {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

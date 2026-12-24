@@ -1,0 +1,8 @@
+
+Status code: https://restfulapi.net/http-status-422-unprocessable-content/
+Demo: https://medium.com/@thanujinanayakkara/spring-boot-jpa-native-queries-with-examples-16a541cc2d94
+JsonPropertyOrder: https://www.tutorialspoint.com/jackson_annotations/jackson_annotations_jsonpropertyorder.htm
+Handling Money in Java: https://medium.com/@tiago-santos/precision-matters-the-right-way-to-handle-money-in-java-applications-9e6dacf6f241
+jar: https://mvnrepository.com/artifact/com.fasterxml.jackson.core/jackson-annotations/3.0-rc5
+Project structure: https://medium.com/@anandjeyaseelan10/spring-boot-project-structure-explained-best-practices-c2ba46ea57eb
+Global exception: https://davidvlijmincx.com/posts/spring-controlleradvice/
