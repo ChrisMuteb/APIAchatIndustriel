@@ -40,4 +40,12 @@ public class APIAchatIndustrielGlobalException {
         );
         return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(apiAchatIndustrielErrorResponse);
     }
+
+    @ExceptionHandler(APIAchatIndustrielUnAuthorizedException.class)
+    public ResponseEntity<APIAchatIndustrielErrorResponse> handleUnAuthorizedError(APIAchatIndustrielUnAuthorizedException ex){
+        APIAchatIndustrielErrorResponse apiAchatIndustrielErrorResponse = new APIAchatIndustrielErrorResponse(
+                "about:blank", "UNAUTHORIZED USER", 401, ex.getMessage()
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(apiAchatIndustrielErrorResponse);
+    }
 }
