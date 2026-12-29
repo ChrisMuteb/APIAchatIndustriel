@@ -4,8 +4,14 @@ import com.lasuperbe.APIAchatIndustriel.exception.APIAchatIndustrielBadRequestEx
 import com.lasuperbe.APIAchatIndustriel.exception.APIAchatIndustrielUnAuthorizedException;
 import com.lasuperbe.APIAchatIndustriel.exception.APIAchatIndustrielValidationErrorException;
 import com.lasuperbe.APIAchatIndustriel.model.dto.APIAchatIndustrielAuthLogin;
+import com.lasuperbe.APIAchatIndustriel.model.dto.APIAchatIndustrielAuthSignup;
+import com.lasuperbe.APIAchatIndustriel.model.dto.APIAchatIndustrileAuthResponse;
+import com.lasuperbe.APIAchatIndustriel.util.APIAchatIndustrielUtils;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -13,8 +19,31 @@ import java.util.regex.Pattern;
 @RequestMapping("/v1/auth")
 public class APIAchatIndustrielAuthController {
 
+    @PostMapping("/signup")
+    public String signup(@RequestBody APIAchatIndustrielAuthSignup apiAchatIndustrielAuthSignup) throws APIAchatIndustrielValidationErrorException, APIAchatIndustrielBadRequestException {
+
+        if(apiAchatIndustrielAuthSignup == null || apiAchatIndustrielAuthSignup.getUsername().isBlank() || apiAchatIndustrielAuthSignup.getPassword().isBlank() || apiAchatIndustrielAuthSignup.getEmail().isBlank())
+            throw new APIAchatIndustrielBadRequestException("No respect of field constraint");
+
+        String username = apiAchatIndustrielAuthSignup.getUsername();
+        String password = apiAchatIndustrielAuthSignup.getPassword();
+        String email = apiAchatIndustrielAuthSignup.getEmail();
+
+        Pattern pattern = Pattern.compile("[a-z]*");
+        Pattern pattern_email = Pattern.compile("^(.+)@(\\S+)$");
+        Matcher matcher = pattern.matcher(username.toLowerCase());
+        Matcher matcher_email = pattern_email.matcher(email);
+        if(!matcher.matches() || !matcher_email.matches())
+            throw new APIAchatIndustrielValidationErrorException("Fields must not be empty");
+
+        Map<String, String> users = APIAchatIndustrielUtils.userTable();
+        users.put(username, password);
+
+        return "Account created!";
+    }
+
     @PostMapping("/login")
-    public String login(@RequestBody APIAchatIndustrielAuthLogin apiAchatIndustrielAuthLogin) throws APIAchatIndustrielBadRequestException, APIAchatIndustrielValidationErrorException, APIAchatIndustrielUnAuthorizedException {
+    public ResponseEntity<APIAchatIndustrileAuthResponse> login(@RequestBody APIAchatIndustrielAuthLogin apiAchatIndustrielAuthLogin) throws APIAchatIndustrielBadRequestException, APIAchatIndustrielValidationErrorException, APIAchatIndustrielUnAuthorizedException {
         String username = apiAchatIndustrielAuthLogin.getUsername();
         String password = apiAchatIndustrielAuthLogin.getPassword();
 
@@ -29,8 +58,15 @@ public class APIAchatIndustrielAuthController {
         if(!username.equals("cka") || !password.equals("cka"))
             throw new APIAchatIndustrielUnAuthorizedException("Failure to connect");
 
+        String contenue = APIAchatIndustrielUtils.contenueToBase64URL(username);
+        String signature = APIAchatIndustrielUtils.signatureHashMac(contenue);
+        String token = APIAchatIndustrielUtils.generateToken(contenue, signature);
 
+        APIAchatIndustrileAuthResponse apiAchatIndustrileAuthResponse = new APIAchatIndustrileAuthResponse();
+        apiAchatIndustrileAuthResponse.setAccessToken(token);
+        apiAchatIndustrileAuthResponse.setExpiresIn("3600");
+        apiAchatIndustrileAuthResponse.setTokenType("Bearer");
 
-        return "login in successfully: now return a token";
+        return ResponseEntity.status(HttpStatus.OK).body(apiAchatIndustrileAuthResponse);
     }
 }
