@@ -13,6 +13,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.lasuperbe.APIAchatIndustriel.util.APIAchatIndustrielUtils.isSha256Equals;
+import static com.lasuperbe.APIAchatIndustriel.util.APIAchatIndustrielUtils.splitGeneratedToken;
+
 @RestController
 @RequestMapping("/v1/suppliers")
 public class SupplierController {
@@ -35,6 +38,9 @@ public class SupplierController {
             throw new APIAchatIndustrielUnAuthorizedException("You are not authorized to perform this operation");
 
         // check the signature if it is mine
+        String[] tokenSplit = splitGeneratedToken(token);
+        if(!isSha256Equals(tokenSplit[1], tokenSplit[0]))
+            throw new APIAchatIndustrielUnAuthorizedException("Not allowed to perform this operation");
 
         try{
             List<Supplier> resultService = this.supplierService.fetchAllSuppliers();
@@ -52,6 +58,9 @@ public class SupplierController {
             throw new APIAchatIndustrielUnAuthorizedException("You are not authorized to perform this operation");
 
         // check the signature if it is mine
+        String[] tokenSplit = splitGeneratedToken(token);
+        if(!isSha256Equals(tokenSplit[1], tokenSplit[0]))
+            throw new APIAchatIndustrielUnAuthorizedException("Not allowed to perform this operation");
 
         Supplier supplier = this.supplierService.fetchASupplier(id);
 
@@ -66,6 +75,11 @@ public class SupplierController {
         String token = headers.get("Authorization");
         if(token == null || token.isBlank() || !token.contains("Bearer "))
             throw new APIAchatIndustrielUnAuthorizedException("You are not authorized to perform this operation");
+
+        // check the signature if it is mine
+        String[] tokenSplit = splitGeneratedToken(token);
+        if(!isSha256Equals(tokenSplit[1], tokenSplit[0]))
+            throw new APIAchatIndustrielUnAuthorizedException("Not allowed to perform this operation");
 
         // 400
 
@@ -95,6 +109,12 @@ public class SupplierController {
         String token = headers.get("Authorization");
         if(token == null || token.isBlank() || !token.contains("Bearer "))
             throw new APIAchatIndustrielUnAuthorizedException("You are not authorized to perform this operation");
+
+        // check the signature if it is mine
+        String[] tokenSplit = splitGeneratedToken(token);
+        if(!isSha256Equals(tokenSplit[1], tokenSplit[0]))
+            throw new APIAchatIndustrielUnAuthorizedException("Not allowed to perform this operation");
+
         // 422
         if(supplierDTO == null || supplierDTO.getName().isBlank() || supplierDTO.getSiret().isBlank())
             throw new APIAchatIndustrielValidationErrorException("Le champ ne doit pas etre vide");
@@ -120,6 +140,11 @@ public class SupplierController {
         if(token == null || token.isBlank() || !token.contains("Bearer "))
             throw new APIAchatIndustrielUnAuthorizedException("You are not authorized to perform this operation");
 
+        // check the signature if it is mine
+        String[] tokenSplit = splitGeneratedToken(token);
+        if(!isSha256Equals(tokenSplit[1], tokenSplit[0]))
+            throw new APIAchatIndustrielUnAuthorizedException("Not allowed to perform this operation");
+
         if(supplierField == null || supplierField.isEmpty())
             throw new APIAchatIndustrielBadRequestException("Field must not be empty");
 
@@ -143,6 +168,11 @@ public class SupplierController {
         String token = headers.get("Authorization");
         if(token.isBlank() || !token.contains("Bearer "))
             throw new APIAchatIndustrielUnAuthorizedException("You are not authorized to perform this operation");
+
+        // check the signature if it is mine
+        String[] tokenSplit = splitGeneratedToken(token);
+        if(!isSha256Equals(tokenSplit[1], tokenSplit[0]))
+            throw new APIAchatIndustrielUnAuthorizedException("Not allowed to perform this operation");
 
         Optional<Supplier> row = this.supplierService.fetchSupplierById(id);
         if(!row.isPresent()) throw new APIAchatIndustrielNotFoundException("Supplier id " + id + " does not empty");
